@@ -89,114 +89,80 @@
             let lines = fixedText.replace(/\r\n/g, '\n').split('\n');
 
             // Helpers for content detection
-            const isLabel = (line) => /^[A-Za-z][A-Za-z\s]+:\s*/.test(line);
-            const isPhone = (line) => /\d{3} \d{3} \d{4}/.test(line);
-            const isStructuredLine = (line) => isLabel(line) || isPhone(line);
+            const isLabel = (line) => /^[\s*_-]*[\w\u0D80-\u0DFF\s.-]{2,30}:/.test(line);
+            const isPhoneLine = (line) => /(?:\+?\d{1,3}[\s-]?)?\d{2,3}[\s-]?\d{3}[\s-]?\d{4}/.test(line) && line.length < 80;
+            const isEmojiHeader = (line) => /^[\s*_-]*(\p{Emoji_Presentation}|[🏦📞📍🏠💼🚀✨🎯💡🔥👍🎁📱🌟💰📊])/u.test(line);
+            const isFooter = (line) => /^[\s*]*[-—_]{2,}/.test(line);
 
-               const isSinhala = (line) => /[\u0D80-\u0DFF]/.test(line);
-           
-               // Detect emoji headers (🏦 📞 📍 etc.)
-               const isEmojiHeader = (line) => {
-                   const trimmed = line.trim();
-                   return /^[🏦📞📍🏠💼🚀✨🎯💡🔥👍🎁📱🌟💰📊]/.test(trimmed) || /^\p{Emoji}/u.test(trimmed);
-               };
-
-               const isInlineLabel = (line) => /^[📍📞🏦].*:\s*.+/.test(line);
-           
-               // Detect name-like continuation (short, capitalized, mostly letters)
-               const isContinuation = (line) => {
-                   const trimmed = line.trim();
-                   const words = trimmed.split(/\s+/).length;
-                   return words <= 2 && /^[A-Z]/.test(trimmed) && /^[A-Za-z\s'-]+$/.test(trimmed) && trimmed.length < 30;
-               };
-
-                    // Clean empty lines first
-                lines = lines.map(l => l.trim());
-
+            lines = lines.map(l => l.trim());
             let result = [];
             let buffer = [];
 
             for (let i = 0; i < lines.length; i++) {
                 let line = lines[i];
-                const isEmpty = (value) => value === '';
 
-                // 🟡 INLINE LABEL (keep as normal line)
-                if (isInlineLabel(line)) {
+                if (line === '') {
                     if (buffer.length > 0) {
-                        result.push(buffer.join('\n').trim());
+                        result.push(buffer.join('\n'));
                         buffer = [];
                     }
-                    result.push(line);
                     continue;
                 }
 
-                // 🟢 EMOJI HEADER (attach only to next related line)
-                if (isEmojiHeader(line) && !isInlineLabel(line)) {
-
-                    // 🔥 ONLY flush if buffer is NOT structured
-                    if (buffer.length > 0 && !isStructuredLine(buffer[0])) {
-                        result.push(buffer.join('\n').trim());
-                        buffer = [];
-                    }
-
-                    let block = [line];
-
-                    let next = lines[i + 1];
-
-                    if (next && (isSinhala(next) || isPhone(next) || isLabel(next))) {
-                        block.push(next);
-                        i++;
-                    }
-
-                    result.push(block.join('\n'));
-                    continue;
+                // Add requested WhatsApp bolding specifically for the 📞 header
+                if (/^[\s*]*📞/.test(line) && !/\*.*\*/.test(line)) {
+                    line = line.replace(/^(📞)\s*(.+)$/, '$1 *$2*');
                 }
 
-                // 🔵 STRUCTURED BLOCK
-                if (isStructuredLine(line)) {
+                // 1. Emoji Headers & Footers start a new block
+                if (isEmojiHeader(line) || isFooter(line)) {
+                    if (buffer.length > 0) {
+                        result.push(buffer.join('\n'));
+                        buffer = [];
+                    }
                     buffer.push(line);
-
-                    while (true) {
-                        let peek = lines[i + 1];
-
-                        if (!peek) break;
-
-                        // ✅ ignore empty lines INSIDE block
-                        if (isEmpty(peek)) {
-                            i++;
-                            continue;
-                        }
-
-                        if (isStructuredLine(peek)) {
-                            buffer.push(peek);
-                            i++;
-                        } else if (isContinuation(peek)) {
-                            buffer.push(peek);
-                            i++;
-                        } else {
-                            break;
-                        }
-                    }
-
                     continue;
                 }
 
-                // 🔴 NORMAL TEXT
+                // 2. Grouping short items under an Emoji Header block
+                if (buffer.length > 0 && isEmojiHeader(buffer[0])) {
+                    if (line.length < 80 && !isEmojiHeader(line) && !isFooter(line)) {
+                        buffer.push(line);
+                        continue;
+                    } else {
+                        // Paragraph too long, break the block
+                        result.push(buffer.join('\n'));
+                        buffer = [];
+                    }
+                }
+
+                // 3. Standalone Structured Data (Labels or Phones without Emoji Headers)
+                if (isLabel(line) || isPhoneLine(line)) {
+                    // Flush buffer if the previous line wasn't also structured data
+                    if (buffer.length > 0 && !isLabel(buffer[buffer.length-1]) && !isPhoneLine(buffer[buffer.length-1])) {
+                        result.push(buffer.join('\n'));
+                        buffer = [];
+                    }
+                    buffer.push(line);
+                    continue;
+                }
+
+                // 4. Normal text (each sentence/paragraph gets separated)
                 if (buffer.length > 0) {
-                    result.push(buffer.join('\n').trim());
+                    result.push(buffer.join('\n'));
                     buffer = [];
                 }
-
                 result.push(line);
             }
 
             // Push remaining buffer
             if (buffer.length > 0) {
-                result.push(buffer.join('\n').trim());
+                result.push(buffer.join('\n'));
             }
 
             let formattedText = result
                 .map(block => block.trim())
+                .filter(block => block !== '') // Filter out completely empty blocks
                 .join('\n\n')                 // spacing BETWEEN blocks
                 .replace(/\n{3,}/g, '\n\n');  // safety cleanup
 
@@ -251,4 +217,3 @@
     </script>
 </body>
 </html>
-
