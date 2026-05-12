@@ -109,11 +109,6 @@
                     continue;
                 }
 
-                // Add requested WhatsApp bolding specifically for the 📞 header
-                if (/^[\s*]*📞/.test(line) && !/\*.*\*/.test(line)) {
-                    line = line.replace(/^(📞)\s*(.+)$/, '$1 *$2*');
-                }
-
                 // 1. Emoji Headers & Footers start a new block
                 if (isEmojiHeader(line) || isFooter(line)) {
                     if (buffer.length > 0) {
@@ -163,7 +158,7 @@
             let formattedText = result
                 .map(block => block.trim())
                 .filter(block => block !== '') // Filter out completely empty blocks
-                .join('\n\n')                 // spacing BETWEEN blocks
+                .join('\n\n')                // spacing BETWEEN blocks
                 .replace(/\n{3,}/g, '\n\n');  // safety cleanup
 
             outputText.value = formattedText;
