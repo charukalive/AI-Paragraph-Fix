@@ -13,15 +13,16 @@
   function protectPlaceholders(text) {
     const placeholders = [];
     let i = 0;
-    // URL regex (simplified)
-    text = text.replace(/https?:\/\/[\w\-\._~:\/?#\[\]@!$&'()*+,;=%]+/g, (m) => {
-      placeholders.push(m);
-      return `__URL_PLACEHOLDER_${i++}__`;
+    // URL regex: capture URL but exclude trailing punctuation like .,:;!?)]}'"
+    text = text.replace(/(https?:\/\/[^
+\s<>()\[\]{}"'`]+?)([\.\,\!\?;:\)\]\}\'\"]*)(?=\s|$)/g, (m, url, trail) => {
+      placeholders.push(url);
+      return `__URL_PLACEHOLDER_${i++}__` + (trail || '');
     });
-    // email regex
-    text = text.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, (m) => {
-      placeholders.push(m);
-      return `__URL_PLACEHOLDER_${i++}__`;
+    // email regex: similar treatment for trailing punctuation
+    text = text.replace(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})([\.\,\!\?;:\)\]\}\'\"]*)(?=\s|$)/g, (m, email, trail) => {
+      placeholders.push(email);
+      return `__URL_PLACEHOLDER_${i++}__` + (trail || '');
     });
     return { text, placeholders };
   }
