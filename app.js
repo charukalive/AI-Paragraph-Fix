@@ -14,13 +14,12 @@
     const placeholders = [];
     let i = 0;
     // URL regex: capture URL but exclude trailing punctuation like .,:;!?)]}'"
-    text = text.replace(/(https?:\/\/[^
-\s<>()\[\]{}"'`]+?)([\.\,\!\?;:\)\]\}\'\"]*)(?=\s|$)/g, (m, url, trail) => {
+    text = text.replace(/(https?:\/\/[^\s<>()\[\]{}"'`]+?)([.,!?;:)\]\}'"]*)(?=\s|$)/g, (m, url, trail) => {
       placeholders.push(url);
       return `__URL_PLACEHOLDER_${i++}__` + (trail || '');
     });
     // email regex: similar treatment for trailing punctuation
-    text = text.replace(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})([\.\,\!\?;:\)\]\}\'\"]*)(?=\s|$)/g, (m, email, trail) => {
+    text = text.replace(/([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})([.,!?;:)\]\}'"]*)(?=\s|$)/g, (m, email, trail) => {
       placeholders.push(email);
       return `__URL_PLACEHOLDER_${i++}__` + (trail || '');
     });
