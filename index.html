@@ -74,8 +74,13 @@
                 return;
             }
 
+            // Strip simple markdown emphasis markers so pasted bold text becomes plain text.
+            let cleanedText = text
+                .replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '$2')
+                .replace(/(\*|_)(?=\S)([\s\S]*?\S)\1/g, '$2');
+
             // Fix punctuation spacing
-            let fixedText = text
+            let fixedText = cleanedText
                 // Fix missing space AFTER punctuation
                 .replace(/([.?!])(?=[^\s.\n\t])/g, '$1 ')
 
