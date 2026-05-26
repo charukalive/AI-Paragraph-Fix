@@ -1,0 +1,211 @@
+// app.js - formatting logic (exportable) and optional DOM bindings
+(function(){
+  // Utility: debounce
+  function debounce(fn, wait) {
+    let t;
+    return function(...args) {
+      clearTimeout(t);
+      t = setTimeout(() => fn.apply(this, args), wait);
+    };
+  }
+
+  // Simple URL/email protector: replace with placeholders, restore later
+  function protectPlaceholders(text) {
+    const placeholders = [];
+    let i = 0;
+    // URL regex (simplified)
+    text = text.replace(/https?:\/\/[\w\-\._~:\/?#\[\]@!$&'()*+,;=%]+/g, (m) => {
+      placeholders.push(m);
+      return `__URL_PLACEHOLDER_${i++}__`;
+    });
+    // email regex
+    text = text.replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, (m) => {
+      placeholders.push(m);
+      return `__URL_PLACEHOLDER_${i++}__`;
+    });
+    return { text, placeholders };
+  }
+  function restorePlaceholders(text, placeholders) {
+    return text.replace(/__URL_PLACEHOLDER_(\d+)__/g, (m, idx) => placeholders[Number(idx)] || m);
+  }
+
+  // Main formatting function exposed for tests
+  function formatText(input) {
+    if (!input) return '';
+
+    // Normalize invisible whitespaces and ellipsis
+    let t = input
+      .replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ')
+      .replace(/\u2026/g, '...')
+      .replace(/\r\n/g, '\n');
+
+    // Strip simple markdown emphasis markers
+    t = t.replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '$2')
+         .replace(/(\*|_)(?=\S)([\s\S]*?\S)\1/g, '$2');
+
+    // Protect URLs/emails
+    const { text: protectedText, placeholders } = protectPlaceholders(t);
+    t = protectedText;
+
+    // Fix punctuation spacing (basic ASCII punctuation)
+    t = t.replace(/([.?!])(?=[^\s.\n\t])/g, '$1 ')
+         .replace(/\.\s*\.\s*\./g, '...')
+         .replace(/\.{4,}/g, '...');
+
+    // Split into lines and process blocks (original heuristics)
+    let lines = t.split('\n');
+
+    const isLabel = (line) => /^[\s*_-]*[\w\u0D80-\u0DFF\s.-]{2,30}:/.test(line);
+    const isPhoneLine = (line) => /(?:\+?\d{1,3}[\s-]?)?\d{2,3}[\s-]?\d{3}[\s-]?\d{4}/.test(line) && line.length < 80;
+    const isEmojiHeader = (line) => /^[\s*_-]*(\p{Emoji_Presentation}|[🏦📞📍🏠💼🚀✨🎯💡🔥👍🎁📱🌟💰📊])/u.test(line);
+    const isFooter = (line) => /^[\s*]*[-—_]{2,}/.test(line);
+
+    lines = lines.map(l => l.trim());
+    let result = [];
+    let buffer = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i];
+      if (line === '') {
+        if (buffer.length > 0) { result.push(buffer.join('\n')); buffer = []; }
+        continue;
+      }
+      if (isEmojiHeader(line) || isFooter(line)) {
+        if (buffer.length > 0) { result.push(buffer.join('\n')); buffer = []; }
+        buffer.push(line);
+        continue;
+      }
+      if (buffer.length > 0 && isEmojiHeader(buffer[0])) {
+        if (line.length < 80 && !isEmojiHeader(line) && !isFooter(line)) { buffer.push(line); continue; }
+        else { result.push(buffer.join('\n')); buffer = []; }
+      }
+      if (isLabel(line) || isPhoneLine(line)) {
+        if (buffer.length > 0 && !isLabel(buffer[buffer.length-1]) && !isPhoneLine(buffer[buffer.length-1])) { result.push(buffer.join('\n')); buffer = []; }
+        buffer.push(line);
+        continue;
+      }
+      if (buffer.length > 0) { result.push(buffer.join('\n')); buffer = []; }
+      result.push(line);
+    }
+    if (buffer.length > 0) result.push(buffer.join('\n'));
+
+    let formattedText = result
+      .map(block => block.trim())
+      .filter(block => block !== '')
+      .join('\n\n')
+      .replace(/\n{3,}/g, '\n\n');
+
+    // Restore placeholders (URLs/emails)
+    formattedText = restorePlaceholders(formattedText, placeholders);
+
+    return formattedText;
+  }
+
+  // Export for Node tests
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { formatText, protectPlaceholders, restorePlaceholders };
+  }
+
+  // If running in a browser, attach UI bindings
+  if (typeof document !== 'undefined') {
+    const inputText = document.getElementById('inputText');
+    const outputText = document.getElementById('outputText');
+    const formatBtn = document.getElementById('formatBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const messageBox = document.getElementById('messageBox');
+    const pastePlainBtn = document.getElementById('pastePlainBtn');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    let messageTimer;
+    function showMessage(message, color) {
+      clearTimeout(messageTimer);
+      messageBox.textContent = message;
+      messageBox.style.color = color === 'red' ? '#DC2626' : '#16A34A';
+      messageBox.classList.remove('opacity-0');
+      messageTimer = setTimeout(() => {
+        messageBox.classList.add('opacity-0');
+      }, 2000);
+    }
+
+    // UI actions
+    function doFormat() {
+      const text = inputText.value;
+      if (!text) { outputText.value = ''; showMessage('Please enter some text to format.', 'red'); return; }
+      outputText.value = formatText(text);
+      showMessage('Formatting complete!', 'green');
+    }
+
+    // Debounced auto-format
+    const debouncedFormat = debounce(() => doFormat(), 300);
+    inputText.addEventListener('input', debouncedFormat);
+
+    formatBtn.addEventListener('click', doFormat);
+
+    // Clipboard copy using modern API with fallback
+    async function copyOutput() {
+      if (!outputText.value) { showMessage('Nothing to copy!', 'red'); return; }
+      try {
+        await navigator.clipboard.writeText(outputText.value);
+        showMessage('Copied to clipboard!', 'green');
+      } catch (err) {
+        try {
+          outputText.select();
+          document.execCommand('copy');
+          showMessage('Copied to clipboard (fallback)!', 'green');
+        } catch (err2) {
+          showMessage('Failed to copy text.', 'red');
+        }
+      }
+      window.getSelection().removeAllRanges();
+    }
+    copyBtn.addEventListener('click', copyOutput);
+
+    // Clear
+    clearBtn.addEventListener('click', () => {
+      inputText.value = '';
+      outputText.value = '';
+      showMessage('Cleared!', 'green');
+    });
+
+    // Paste as plain text
+    pastePlainBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        // insert as plain text
+        inputText.value += (inputText.value ? '\n' : '') + text.replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ');
+        debouncedFormat();
+        showMessage('Pasted plain text', 'green');
+      } catch (err) {
+        showMessage('Paste failed (permission)', 'red');
+      }
+    });
+
+    // Download formatted text
+    downloadBtn.addEventListener('click', () => {
+      if (!outputText.value) { showMessage('Nothing to download', 'red'); return; }
+      const blob = new Blob([outputText.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'formatted.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showMessage('Download started', 'green');
+    });
+
+    // Keyboard shortcuts: Ctrl/Cmd+Enter = format, Ctrl/Cmd+K = clear
+    document.addEventListener('keydown', (e) => {
+      const cmd = e.ctrlKey || e.metaKey;
+      if (cmd && e.key === 'Enter') { e.preventDefault(); doFormat(); }
+      if (cmd && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); inputText.value = ''; outputText.value = ''; showMessage('Cleared!', 'green'); }
+    });
+
+    // Expose for browser console
+    window.formatText = formatText;
+    window.protectPlaceholders = protectPlaceholders;
+    window.restorePlaceholders = restorePlaceholders;
+  }
+})();
