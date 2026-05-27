@@ -34,8 +34,11 @@
     if (!input) return '';
 
     // Normalize invisible whitespaces and ellipsis
+    // IMPORTANT: do NOT replace the zero-width joiner (\u200D) — removing it
+    // breaks conjuncts in Indic scripts (Sinhala, etc.). Only normalize
+    // non-joiner invisible spaces such as NBSP, ZWSP and BOM.
     let t = input
-      .replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ')
+      .replace(/[\u00A0\u200B\uFEFF]/g, ' ')
       .replace(/\u2026/g, '...')
       .replace(/\r\n/g, '\n');
 
