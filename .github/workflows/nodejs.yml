@@ -15,7 +15,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '18'
+      - name: Node & npm versions
+        run: node -v && npm -v
       - name: Install dependencies
-        run: npm ci || true
+        run: npm install
+      - name: List workspace
+        run: ls -la
       - name: Run formatter tests
         run: npm test
