@@ -1,6 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const wordFreq = require('./word_freq.json');
+const { getCandidates } = require('./symspell');
 
 function levenshtein(a, b, maxDist=2) {
   if (a === b) return 0;
@@ -20,15 +21,14 @@ function levenshtein(a, b, maxDist=2) {
 
 function bestDictionaryMatch(word, maxCandidates=5) {
   if (!word) return {candidate: word, distance: 0, freq: 0};
-  const lw = word.toLowerCase();
-  const candidates = [];
-  for (const w in wordFreq) {
-    const dist = levenshtein(lw, w, 2);
-    if (dist <= 2) candidates.push({w, dist, freq: wordFreq[w]});
-  }
-  if (candidates.length === 0) return {candidate: word, distance: Infinity, freq: 0};
-  candidates.sort((a,b) => (a.dist - b.dist) || (b.freq - a.freq));
-  const best = candidates[0];
+  const lw = word.toLowerCase().replace(/[^a-z]/g, '');
+  // Use SymSpell deletes-based candidates for speed
+  const cands = getCandidates(lw).slice(0, maxCandidates);
+  if (cands.length === 0) return {candidate: word, distance: Infinity, freq: 0};
+  // compute exact Levenshtein distance for ranking
+  const evaluated = cands.map(c => ({w: c.w, dist: levenshtein(lw, c.w), freq: c.freq}));
+  evaluated.sort((a,b) => (a.dist - b.dist) || (b.freq - a.freq));
+  const best = evaluated[0];
   return {candidate: best.w, distance: best.dist, freq: best.freq};
 }
 

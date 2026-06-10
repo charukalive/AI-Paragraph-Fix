@@ -48,7 +48,7 @@
 
     // Replace em-dash (—) commonly produced by AI tools with a comma + space,
     // then collapse any duplicate commas that might result.
-    t = t.replace(/\s*\u2014\s*/g, ', ');
+    t = t.replace(/\s*[\u2013\u2014]\s*/g, ', ');
     t = t.replace(/,\s*,+/g, ', ');
 
     // Strip simple markdown emphasis markers
@@ -151,6 +151,8 @@
       // Sentence capitalization for English
       function sentenceCaseEnglish(text) {
         if (!text) return '';
+        // Replace em/en-dash with comma for consistency
+        text = text.replace(/[\u2013\u2014]/g, ', ');
         // Split into sentences using punctuation, keep delimiters
         const parts = text.match(/[^.!?\n]+[.!?]?/g) || [text];
         const out = parts.map(p => {
@@ -168,6 +170,8 @@
       // Clean for WhatsApp: remove markdown emphasis and weird spacing
       function cleanForWhatsApp(text) {
         if (!text) return '';
+        // Normalize dashes
+        text = text.replace(/[\u2013\u2014]/g, ', ');
         let t = text.replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ');
         // remove bold/underline markers
         t = t.replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '$2')
@@ -182,6 +186,8 @@
       // Smart emoji formatting (simple heuristics)
       function smartEmojiFormat(text) {
         if (!text) return '';
+        // Normalize dashes
+        text = text.replace(/[\u2013\u2014]/g, ', ');
         // Break into sentences
         const parts = text.match(/[^.!?\n]+[.!?]?/g) || [text];
         const outParts = parts.map(p => {

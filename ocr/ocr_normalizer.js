@@ -7,7 +7,8 @@ function normalizeText(text) {
   t = t.replace(/[“”]/g, '"').replace(/[‘’]/g, "'");
   // Remove weird control chars
   t = t.replace(/[^\S\n\r\t]+/g, ' ');
-  // Fix broken hyphenation at line breaks
+  // Normalize em/en-dash to comma+space and fix broken hyphenation at line breaks
+  t = t.replace(/[\u2013\u2014]/g, ', ');
   t = t.replace(/-\n\s*/g, '');
   t = t.replace(/\n{2,}/g, '\n\n');
   return t.trim();

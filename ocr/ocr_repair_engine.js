@@ -4,6 +4,7 @@ const { bestDictionaryMatch } = require('./dictionary_corrector');
 const { scoreCorrection } = require('./confidence_scorer');
 const fs = require('fs');
 const path = require('path');
+const wordFreq = require('./word_freq.json');
 
 const configPath = path.join(__dirname, 'ocr_config.json');
 let config = {};
@@ -33,33 +34,50 @@ function repairText(text, options={threshold:0.6, maxCorrections: 1000}) {
   let corrections = 0;
   const out = words.map(token => {
     if (/^\s+$/.test(token)) return token;
-    if (isProtected(token)) return token;
-    // user overrides
-    const lower = token.trim();
+    // Separate punctuation from core word
+    const m = token.match(/^([^\p{L}\p{N}]*)?([\p{L}\p{N}'`-]+)([^\p{L}\p{N}]*)?$/u);
+    if (!m) return token;
+    const prefix = m[1] || '';
+    const core = m[2] || token;
+    const suffix = m[3] || '';
+    if (isProtected(core)) return token;
+    // user overrides (exact, case-insensitive)
+    const lower = core.toLowerCase();
     if (config.userOverrides && config.userOverrides[lower]) {
       const corrected = config.userOverrides[lower];
-      report.push({original: token, corrected, confidence: 0.99, reason: 'userOverride'});
-      corrections++; return corrected;
+      report.push({original: core, corrected, confidence: 0.99, reason: 'userOverride'});
+      corrections++; return prefix + corrected + suffix;
     }
-    // confusion resolver
-    const conf = resolveConfusions(token);
-    if (conf.candidate && conf.candidate.toLowerCase() !== token.toLowerCase()) {
-      // check dictionary
-      const dict = bestDictionaryMatch(conf.candidate);
-      const final = dict.candidate || conf.candidate;
-      const confidence = scoreCorrection(token, final, conf.score, dict.freq);
-      if (confidence >= options.threshold) {
-        report.push({original: token, corrected: final, confidence, reason: 'confusion+dict'});
-        corrections++; return final;
+    // confusion resolver first (priority)
+    const conf = resolveConfusions(core);
+    if (conf.applied && conf.applied.length > 0) {
+      const candidate = conf.candidate;
+      // if candidate is a known dictionary word, accept it
+      if (wordFreq[candidate.toLowerCase()]) {
+        const confidence = scoreCorrection(core, candidate, conf.score, wordFreq[candidate.toLowerCase()]);
+        if (confidence >= options.threshold) {
+          report.push({original: core, corrected: candidate, confidence, reason: 'confusion+dictExact'});
+          corrections++; return prefix + candidate + suffix;
+        }
       }
+      // otherwise accept the confusion candidate if confidence high enough
+      const confConfidence = scoreCorrection(core, candidate, conf.score, 0);
+      if (confConfidence >= options.threshold) {
+        report.push({original: core, corrected: candidate, confidence: confConfidence, reason: 'confusionOnly'});
+        corrections++; return prefix + candidate + suffix;
+      }
+      // else fall through to dictionary lookup
     }
-    // dictionary-only attempt
-    const dict2 = bestDictionaryMatch(token);
-    if (dict2.candidate && dict2.candidate.toLowerCase() !== token.toLowerCase()) {
-      const confidence = scoreCorrection(token, dict2.candidate, 0.5, dict2.freq);
-      if (confidence >= options.threshold) {
-        report.push({original: token, corrected: dict2.candidate, confidence, reason: 'dictOnly'});
-        corrections++; return dict2.candidate;
+    // dictionary-only attempt (conservative: require small edit distance)
+    const dict2 = bestDictionaryMatch(core);
+    if (dict2.candidate && dict2.candidate.toLowerCase() !== core.toLowerCase()) {
+      // require distance <=1 for safe auto-correct
+      if (dict2.distance <= 1) {
+        const confidence = scoreCorrection(core, dict2.candidate, 0.5, dict2.freq);
+        if (confidence >= options.threshold) {
+          report.push({original: core, corrected: dict2.candidate, confidence, reason: 'dictOnly'});
+          corrections++; return prefix + dict2.candidate + suffix;
+        }
       }
     }
     return token;
