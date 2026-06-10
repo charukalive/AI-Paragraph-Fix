@@ -26,7 +26,11 @@
     return { text, placeholders };
   }
   function restorePlaceholders(text, placeholders) {
-    return text.replace(/__URL_PLACEHOLDER_(\d+)__/g, (m, idx) => placeholders[Number(idx)] || m);
+    // Ensure placeholders don't contain punctuation directly followed by letters
+    // (e.g. "...!Check") — insert a space after !, ?, ; or : when followed
+    // by a letter to avoid swallowing words into the URL placeholder.
+    const safe = (placeholders || []).map(p => p.replace(/([!?;:])(?=[A-Za-z])/g, '$1 '));
+    return text.replace(/__URL_PLACEHOLDER_(\d+)__/g, (m, idx) => safe[Number(idx)] || m);
   }
 
   // Main formatting function exposed for tests
@@ -41,6 +45,11 @@
       .replace(/[\u00A0\u200B\uFEFF]/g, ' ')
       .replace(/\u2026/g, '...')
       .replace(/\r\n/g, '\n');
+
+    // Replace em-dash (—) commonly produced by AI tools with a comma + space,
+    // then collapse any duplicate commas that might result.
+    t = t.replace(/\s*\u2014\s*/g, ', ');
+    t = t.replace(/,\s*,+/g, ', ');
 
     // Strip simple markdown emphasis markers
     t = t.replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '$2')
