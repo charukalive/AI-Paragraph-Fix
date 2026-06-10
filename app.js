@@ -307,6 +307,9 @@
     const emojiBtn = document.getElementById('emojiBtn');
     const hashtagBtn = document.getElementById('hashtagBtn');
     const ocrBtn = document.getElementById('ocrBtn');
+    const imageOcrBtn = document.getElementById('imageOcrBtn');
+    const imageInput = document.getElementById('imageInput');
+    const ocrLangSelect = document.getElementById('ocrLang');
 
     sentenceBtn.addEventListener('click', () => {
       const text = inputText.value;
@@ -341,6 +344,56 @@
       if (!text) { showMessage('Please enter text first.', 'red'); return; }
       outputText.value = ocrRepair(text);
       showMessage('OCR repair applied.', 'green');
+    });
+
+    // Image OCR handling using Tesseract.js (browser-only)
+    async function handleImageFile(file) {
+      if (!file) return;
+      const lang = (ocrLangSelect && ocrLangSelect.value) || 'eng';
+      showMessage('Starting OCR...', 'green');
+      try {
+        if (typeof Tesseract === 'undefined') {
+          showMessage('Tesseract.js not loaded.', 'red');
+          return;
+        }
+        const logger = m => {
+          if (m && m.status && typeof m.progress === 'number') {
+            showMessage(`${m.status} ${Math.round(m.progress*100)}%`, 'green');
+          }
+        };
+        const { data: { text } } = await Tesseract.recognize(file, lang, { logger });
+        if (!text) { showMessage('No text recognized.', 'red'); return; }
+        // show raw text in input and repaired text in output
+        inputText.value = (inputText.value ? inputText.value + '\n' : '') + text.trim();
+        // run OCR repair automatically
+        const repaired = ocrRepair(text);
+        outputText.value = repaired;
+        showMessage('Image OCR complete and repaired.', 'green');
+      } catch (err) {
+        console.error(err);
+        showMessage('Image OCR failed.', 'red');
+      }
+    }
+
+    // File input / button wiring
+    imageOcrBtn.addEventListener('click', () => imageInput.click());
+    imageInput.addEventListener('change', (e) => { if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]); });
+
+    // Paste image from clipboard
+    document.addEventListener('paste', (e) => {
+      try {
+        const items = (e.clipboardData || window.clipboardData).items;
+        if (!items) return;
+        for (let i = 0; i < items.length; i++) {
+          const item = items[i];
+          if (item.type.indexOf('image') !== -1) {
+            const file = item.getAsFile();
+            handleImageFile(file);
+            e.preventDefault();
+            return;
+          }
+        }
+      } catch (err) { /* ignore */ }
     });
 
     // Download formatted text
