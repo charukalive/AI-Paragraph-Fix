@@ -115,7 +115,7 @@
 
   // Export for Node tests
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { formatText, protectPlaceholders, restorePlaceholders };
+    module.exports = { formatText, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, smartEmojiFormat, ocrRepair, generateHashtags };
   }
 
   // If running in a browser, attach UI bindings
@@ -231,6 +231,64 @@
       }
       window.getSelection().removeAllRanges();
     }
+
+    // OCR / Screenshot repair using lightweight heuristics
+    function ocrRepair(text) {
+      if (!text) return '';
+      let t = text;
+      // Common OCR word fixes
+      t = t.replace(/\b[Tt]hls\b/g, (m) => m[0] === 'T' ? 'This' : 'this');
+      t = t.replace(/\bls\b/g, 'is');
+      t = t.replace(/\bwlth\b/gi, 'with');
+      t = t.replace(/\bscans?\b/gi, (m) => m.toLowerCase());
+      // Replace 0->o within words, 1->l when between letters
+      t = t.replace(/([A-Za-z])0([A-Za-z])/g, '$1o$2');
+      t = t.replace(/([A-Za-z])1([A-Za-z])/g, '$1l$2');
+      t = t.replace(/\|/g, 'l');
+      // Fix 'rn' misread for 'm' in the middle of words (heuristic)
+      t = t.replace(/([A-Za-z])rn([A-Za-z])/g, '$1m$2');
+      // Fix common OCR punctuation issues: spaces inside words, broken hyphens
+      t = t.replace(/-\s+/g, '');
+      t = t.replace(/(\w)\s(\w)(?=\w)/g, '$1$2');
+      // Normalize whitespace and punctuation spacing
+      t = t.replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ');
+      t = t.replace(/\s+/g, ' ').trim();
+      // Capitalize sentence starts
+      t = sentenceCaseEnglish(t);
+      return t;
+    }
+
+    // Hashtag generator: simple keyword extraction and camel-case formatting
+    function generateHashtags(text, max=6) {
+      if (!text) return '';
+      const stop = new Set(['the','a','an','and','or','to','for','of','in','on','with','is','are','this','that','we','be','it','as','by','from','our','your','you','at','but','not','have','has','will']);
+      const cleaned = text.replace(/[^ -]/g, ' ').replace(/[\p{P}$+<=>^`|~]/gu, ' ');
+      const tokens = cleaned.toLowerCase().split(/\s+/).filter(Boolean).filter(w => !stop.has(w));
+      if (tokens.length === 0) return '';
+      // frequency map
+      const freq = {};
+      tokens.forEach(t => { freq[t] = (freq[t]||0)+1; });
+      // unique tokens sorted by freq then length
+      const uniques = Array.from(new Set(tokens)).sort((a,b) => (freq[b]-freq[a]) || (b.length - a.length));
+      const picks = uniques.slice(0, Math.min(max, uniques.length));
+      // also produce bigrams from original sequence
+      const bigrams = [];
+      const orig = cleaned.toLowerCase().split(/\s+/).filter(Boolean);
+      for (let i=0;i<orig.length-1;i++) {
+        const a=orig[i], b=orig[i+1];
+        if (!stop.has(a) && !stop.has(b)) bigrams.push(a+' '+b);
+      }
+      const uniqBigrams = Array.from(new Set(bigrams)).slice(0,2);
+      const final = picks.concat(uniqBigrams);
+      function toTag(s){
+        if (!s) return '';
+        // preserve 'ai' as 'AI'
+        if (/^ai$/i.test(s)) return '#AI';
+        return '#'+s.split(/\s+/).map(p => p.charAt(0).toUpperCase()+p.slice(1)).join('');
+      }
+      const tags = final.map(toTag).filter(Boolean).slice(0, max);
+      return tags.join(' ');
+    }
     copyBtn.addEventListener('click', copyOutput);
 
     // Clear
@@ -257,6 +315,8 @@
     const sentenceBtn = document.getElementById('sentenceBtn');
     const whatsappBtn = document.getElementById('whatsappBtn');
     const emojiBtn = document.getElementById('emojiBtn');
+    const hashtagBtn = document.getElementById('hashtagBtn');
+    const ocrBtn = document.getElementById('ocrBtn');
 
     sentenceBtn.addEventListener('click', () => {
       const text = inputText.value;
@@ -277,6 +337,20 @@
       if (!text) { showMessage('Please enter text first.', 'red'); return; }
       outputText.value = smartEmojiFormat(text);
       showMessage('Smart emoji formatting done.', 'green');
+    });
+
+    hashtagBtn.addEventListener('click', () => {
+      const text = inputText.value;
+      if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      outputText.value = generateHashtags(text);
+      showMessage('Hashtags generated.', 'green');
+    });
+
+    ocrBtn.addEventListener('click', () => {
+      const text = inputText.value;
+      if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      outputText.value = ocrRepair(text);
+      showMessage('OCR repair applied.', 'green');
     });
 
     // Download formatted text
