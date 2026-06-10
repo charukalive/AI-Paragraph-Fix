@@ -148,6 +148,66 @@
       showMessage('Formatting complete!', 'green');
     }
 
+      // Sentence capitalization for English
+      function sentenceCaseEnglish(text) {
+        if (!text) return '';
+        // Split into sentences using punctuation, keep delimiters
+        const parts = text.match(/[^.!?\n]+[.!?]?/g) || [text];
+        const out = parts.map(p => {
+          let s = p.trim();
+          if (!s) return '';
+          s = s.toLowerCase();
+          s = s.replace(/\bai\b/gi, 'AI');
+          s = s.charAt(0).toUpperCase() + s.slice(1);
+          if (!/[.!?]$/.test(s)) s = s + '.';
+          return s;
+        }).filter(Boolean).join(' ');
+        return out;
+      }
+
+      // Clean for WhatsApp: remove markdown emphasis and weird spacing
+      function cleanForWhatsApp(text) {
+        if (!text) return '';
+        let t = text.replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ');
+        // remove bold/underline markers
+        t = t.replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '$2')
+             .replace(/(\*|_)(?=\S)([\s\S]*?\S)\1/g, '$2');
+        // collapse multiple spaces and trim lines
+        t = t.split('\n').map(l => l.replace(/\s+/g, ' ').trim()).join('\n');
+        // Remove repeated blank lines
+        t = t.replace(/\n{3,}/g, '\n\n');
+        return t.trim();
+      }
+
+      // Smart emoji formatting (simple heuristics)
+      function smartEmojiFormat(text) {
+        if (!text) return '';
+        // Break into sentences
+        const parts = text.match(/[^.!?\n]+[.!?]?/g) || [text];
+        const outParts = parts.map(p => {
+          let s = p.trim();
+          if (!s) return '';
+          const low = s.toLowerCase();
+          // Capitalize first letter
+          s = s.charAt(0).toUpperCase() + s.slice(1);
+          // Sale / promo detection
+          if (/\b(sale|discount|offer|promo|deal)\b/.test(low)) {
+            if (!/[!¡]$/.test(s)) s = s.replace(/[.!?]*$/, '') + '!';
+            return '🔥 ' + s;
+          }
+          // Urgency / missing / time
+          if (/\b(don't miss|dont miss|remind|tomorrow|today|hurry|ends)\b/.test(low)) {
+            if (!/[.!?]$/.test(s)) s = s + '.';
+            // Ensure starts with capitalized contraction
+            s = s.replace(/^(dont|don't)\b/i, (m) => m.charAt(0).toUpperCase() + m.slice(1));
+            return '⏰ ' + s;
+          }
+          return s + (/[.!?]$/.test(s) ? '' : '.');
+        }).filter(Boolean);
+        // Join with blank line between to create social-friendly blocks if >1
+        return outParts.join('\n\n');
+      }
+
     // Debounced auto-format
     const debouncedFormat = debounce(() => doFormat(), 300);
     inputText.addEventListener('input', debouncedFormat);
@@ -191,6 +251,32 @@
       } catch (err) {
         showMessage('Paste failed (permission)', 'red');
       }
+    });
+
+    // New UI buttons: sentence case, whatsapp clean, smart emoji
+    const sentenceBtn = document.getElementById('sentenceBtn');
+    const whatsappBtn = document.getElementById('whatsappBtn');
+    const emojiBtn = document.getElementById('emojiBtn');
+
+    sentenceBtn.addEventListener('click', () => {
+      const text = inputText.value;
+      if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      outputText.value = sentenceCaseEnglish(text);
+      showMessage('Sentence capitalization applied.', 'green');
+    });
+
+    whatsappBtn.addEventListener('click', () => {
+      const text = inputText.value;
+      if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      outputText.value = cleanForWhatsApp(text);
+      showMessage('Cleaned for WhatsApp.', 'green');
+    });
+
+    emojiBtn.addEventListener('click', () => {
+      const text = inputText.value;
+      if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      outputText.value = smartEmojiFormat(text);
+      showMessage('Smart emoji formatting done.', 'green');
     });
 
     // Download formatted text
