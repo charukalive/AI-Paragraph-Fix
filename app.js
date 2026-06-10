@@ -377,6 +377,8 @@
 
     // File input / button wiring
     imageOcrBtn.addEventListener('click', () => imageInput.click());
+    const addImageBtn = document.getElementById('addImageBtn');
+    if (addImageBtn) addImageBtn.addEventListener('click', () => imageInput.click());
     imageInput.addEventListener('change', (e) => { if (e.target.files && e.target.files[0]) handleImageFile(e.target.files[0]); });
 
     // Paste image from clipboard
