@@ -238,14 +238,21 @@
       window.getSelection().removeAllRanges();
     }
 
-    // New OCR repair engine (modular)
-    const { repairText: ocrRepairEngine } = require('./ocr/ocr_repair_engine');
-    const { generateReport } = require('./ocr/ocr_reporter');
-
     function ocrRepair(text) {
-      const result = ocrRepairEngine(text, {threshold: 0.6});
-      // return repaired text; attach report as hidden comment if needed
-      return result.text;
+      if (!text) return '';
+      // Browser-safe OCR cleanup fallback (no require/bundler needed)
+      let t = text;
+      t = t.replace(/[\u2013\u2014]/g, ', ');
+      t = t.replace(/\bThls\b/g, 'This')
+           .replace(/\bthls\b/g, 'this')
+           .replace(/\bwlth\b/gi, 'with')
+           .replace(/\bls\b/g, 'is')
+           .replace(/\bscanncd\b/gi, 'scanned')
+           .replace(/\|/g, 'l')
+           .replace(/([A-Za-z])0([A-Za-z])/g, '$1o$2')
+           .replace(/([A-Za-z])1([A-Za-z])/g, '$1l$2');
+      // Reuse existing formatter for punctuation/paragraph cleanup.
+      return formatText(t);
     }
 
     // Hashtag generator: simple keyword extraction and camel-case formatting
@@ -424,9 +431,6 @@
     window.formatText = formatText;
     window.protectPlaceholders = protectPlaceholders;
     window.restorePlaceholders = restorePlaceholders;
-    try {
-      const ocrEngine = require('./ocr/ocr_repair_engine');
-      window.ocrRepairEngine = ocrEngine;
-    } catch (e) {}
+    window.ocrRepair = ocrRepair;
   }
 })();
