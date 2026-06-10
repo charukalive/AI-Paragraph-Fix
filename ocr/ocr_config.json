@@ -1,0 +1,10 @@
+{
+  "ignore": ["OpenAI", "ChatGPT"],
+  "protected": ["USD", "$"],
+  "customCorrections": {
+    "creatlon": "creation",
+    "generatlon": "generation"
+  },
+  "userOverrides": {
+  }
+}
