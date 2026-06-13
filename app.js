@@ -113,9 +113,71 @@
     return formattedText;
   }
 
+  function cleanFacebookPost(input) {
+    if (!input) return '';
+
+    let text = input
+      .replace(/\r\n/g, '\n')
+      .replace(/\u00A0/g, ' ')
+      .replace(/[\u2013\u2014]/g, ', ')
+      .trim();
+
+    const rawLines = text.split('\n').map(line => line.trim());
+    const proposalHeaderIndex = rawLines.findIndex(line => /යෝජිත\s+සංවේදී\s+මාතෘකා/.test(line));
+    const selectedTopicIndex = rawLines.findIndex(line => /තෝරාගත්\s+මාතෘකාව/.test(line));
+
+    let startIndex = 0;
+    if (selectedTopicIndex !== -1) {
+      startIndex = selectedTopicIndex;
+    } else if (proposalHeaderIndex !== -1) {
+      let i = proposalHeaderIndex + 1;
+      while (i < rawLines.length && (rawLines[i] === '' || /^\s*\d+\./.test(rawLines[i]) || /^[-—_]{2,}$/.test(rawLines[i]))) {
+        i += 1;
+      }
+      startIndex = i;
+    }
+
+    const cleanedLines = [];
+    let seenTitle = false;
+
+    for (let i = startIndex; i < rawLines.length; i += 1) {
+      let line = rawLines[i];
+      if (!line) {
+        if (cleanedLines.length > 0 && cleanedLines[cleanedLines.length - 1] !== '') {
+          cleanedLines.push('');
+        }
+        continue;
+      }
+
+      if (i > startIndex && /යෝජිත\s+සංවේදී\s+මාතෘකා/.test(line)) {
+        break;
+      }
+
+      line = line.replace(/^\s*\d+\.\s*/, '');
+      line = line.replace(/\s*\(තෝරාගත්\s+මාතෘකාව\)\s*/g, '');
+      line = line.replace(/\s+/g, ' ').trim();
+
+      if (!line) continue;
+
+      if (!seenTitle) {
+        cleanedLines.push(line);
+        seenTitle = true;
+        continue;
+      }
+
+      if (line === cleanedLines[0]) {
+        continue;
+      }
+
+      cleanedLines.push(line);
+    }
+
+    return cleanedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
   // Export for Node tests
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { formatText, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, smartEmojiFormat, ocrRepair, generateHashtags };
+    module.exports = { formatText, cleanFacebookPost, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, smartEmojiFormat, ocrRepair, generateHashtags };
   }
 
   // If running in a browser, attach UI bindings
@@ -124,6 +186,7 @@
     const outputText = document.getElementById('outputText');
     const formatBtn = document.getElementById('formatBtn');
     const copyBtn = document.getElementById('copyBtn');
+    const facebookBtn = document.getElementById('facebookBtn');
     const clearBtn = document.getElementById('clearBtn');
     const messageBox = document.getElementById('messageBox');
     const pastePlainBtn = document.getElementById('pastePlainBtn');
@@ -219,6 +282,15 @@
     inputText.addEventListener('input', debouncedFormat);
 
     formatBtn.addEventListener('click', doFormat);
+
+    function doFacebookFormat() {
+      const text = inputText.value;
+      if (!text) { outputText.value = ''; showMessage('Please enter some text to format.', 'red'); return; }
+      outputText.value = cleanFacebookPost(text);
+      showMessage('Facebook post cleaned.', 'green');
+    }
+
+    facebookBtn.addEventListener('click', doFacebookFormat);
 
     // Clipboard copy using modern API with fallback
     async function copyOutput() {
@@ -429,6 +501,7 @@
 
     // Expose for browser console
     window.formatText = formatText;
+    window.cleanFacebookPost = cleanFacebookPost;
     window.protectPlaceholders = protectPlaceholders;
     window.restorePlaceholders = restorePlaceholders;
     window.ocrRepair = ocrRepair;
