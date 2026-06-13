@@ -128,7 +128,7 @@
 
     let startIndex = 0;
     if (selectedTopicIndex !== -1) {
-      startIndex = selectedTopicIndex;
+      startIndex = selectedTopicIndex + 1;
     } else if (proposalHeaderIndex !== -1) {
       let i = proposalHeaderIndex + 1;
       while (i < rawLines.length && (rawLines[i] === '' || /^\s*\d+\./.test(rawLines[i]) || /^[-—_]{2,}$/.test(rawLines[i]))) {
@@ -137,42 +137,43 @@
       startIndex = i;
     }
 
-    const cleanedLines = [];
-    let seenTitle = false;
+    const normalizeLine = (line) => (line || '')
+      .replace(/^\s*\d+\.\s*/, '')
+      .replace(/\s*\(තෝරාගත්\s+මාතෘකාව\)\s*/g, '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s+(["”])(?=\s|$)/g, '$1')
+      .replace(/^(["“])\s+/g, '$1')
+      .trim();
+
+    let titleLine = '';
+    let bodyLines = [];
 
     for (let i = startIndex; i < rawLines.length; i += 1) {
-      let line = rawLines[i];
-      if (!line) {
-        if (cleanedLines.length > 0 && cleanedLines[cleanedLines.length - 1] !== '') {
-          cleanedLines.push('');
-        }
-        continue;
-      }
-
-      if (i > startIndex && /යෝජිත\s+සංවේදී\s+මාතෘකා/.test(line)) {
+      const line = rawLines[i];
+      if (/යෝජිත\s+සංවේදී\s+මාතෘකා/.test(line)) {
         break;
       }
 
-      line = line.replace(/^\s*\d+\.\s*/, '');
-      line = line.replace(/\s*\(තෝරාගත්\s+මාතෘකාව\)\s*/g, '');
-      line = line.replace(/\s+/g, ' ').trim();
+      const cleanedLine = normalizeLine(line);
+      if (!cleanedLine) continue;
 
-      if (!line) continue;
-
-      if (!seenTitle) {
-        cleanedLines.push(line);
-        seenTitle = true;
+      if (!titleLine) {
+        titleLine = cleanedLine;
         continue;
       }
 
-      if (line === cleanedLines[0]) {
-        continue;
-      }
-
-      cleanedLines.push(line);
+      if (cleanedLine === titleLine) continue;
+      bodyLines.push(cleanedLine);
     }
 
-    return cleanedLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    const cleanedText = [titleLine, bodyLines.join('\n')]
+      .filter(Boolean)
+      .join('\n\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    return formatText(cleanedText)
+      .replace(/\s+(["”])(?=\s)/g, '$1')
+      .trim();
   }
 
   // Export for Node tests

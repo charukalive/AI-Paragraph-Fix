@@ -24,4 +24,5 @@ test('cleans proposed topics and keeps final facebook post only', () => {
   expect(output).not.toContain('1. රාගම ස්ටේෂම අසලදී');
   expect(output).toContain('"ගෙදරක හැදිලා පාරට වැටුණු නිසා අනිත් බල්ලොන්ටත් බයේ ඉන්නේ..."');
   expect(output).toContain('රාගම දුම්රිය ස්ථානය (Station) සහ පොළ අවට ප්‍රදේශයේ');
+  expect(output).toContain('\n\nරාගම දුම්රිය ස්ථානය (Station) සහ පොළ අවට ප්‍රදේශයේ');
 });
