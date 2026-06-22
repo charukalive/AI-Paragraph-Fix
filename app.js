@@ -123,7 +123,7 @@
       .trim();
 
     const rawLines = text.split('\n').map(line => line.trim());
-    const proposalHeaderIndex = rawLines.findIndex(line => /යෝජිත\s+සංවේදී\s+මාතෘකා/.test(line));
+    const proposalHeaderIndex = rawLines.findIndex(line => /යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා/.test(line));
     const selectedTopicIndex = rawLines.findIndex(line => /තෝරාගත්\s+මාතෘකාව/.test(line));
 
     let startIndex = 0;
@@ -150,7 +150,7 @@
 
     for (let i = startIndex; i < rawLines.length; i += 1) {
       const line = rawLines[i];
-      if (/යෝජිත\s+සංවේදී\s+මාතෘකා/.test(line)) {
+      if (/යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා/.test(line)) {
         break;
       }
 
@@ -176,9 +176,13 @@
       .trim();
   }
 
+  function hasProposedTopicsBlock(input) {
+    return /යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා/.test(input || '');
+  }
+
   // Export for Node tests
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { formatText, cleanFacebookPost, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, smartEmojiFormat, ocrRepair, generateHashtags };
+    module.exports = { formatText, cleanFacebookPost, hasProposedTopicsBlock, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, smartEmojiFormat, ocrRepair, generateHashtags };
   }
 
   // If running in a browser, attach UI bindings
@@ -287,7 +291,7 @@
     function doFacebookFormat() {
       const text = inputText.value;
       if (!text) { outputText.value = ''; showMessage('Please enter some text to format.', 'red'); return; }
-      outputText.value = cleanFacebookPost(text);
+      outputText.value = hasProposedTopicsBlock(text) ? cleanFacebookPost(text) : formatText(text);
       showMessage('Facebook post cleaned.', 'green');
     }
 
