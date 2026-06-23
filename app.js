@@ -116,6 +116,8 @@
   function cleanFacebookPost(input) {
     if (!input) return '';
 
+    const isProposedTopicsHeader = (line) => /(?:යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා|මාතෘකා\s+යෝජනා)/.test(line || '');
+
     let text = input
       .replace(/\r\n/g, '\n')
       .replace(/\u00A0/g, ' ')
@@ -123,7 +125,7 @@
       .trim();
 
     const rawLines = text.split('\n').map(line => line.trim());
-    const proposalHeaderIndex = rawLines.findIndex(line => /යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා/.test(line));
+    const proposalHeaderIndex = rawLines.findIndex(isProposedTopicsHeader);
     const selectedTopicIndex = rawLines.findIndex(line => /තෝරාගත්\s+මාතෘකාව/.test(line));
 
     let startIndex = 0;
@@ -150,7 +152,7 @@
 
     for (let i = startIndex; i < rawLines.length; i += 1) {
       const line = rawLines[i];
-      if (/යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා/.test(line)) {
+      if (isProposedTopicsHeader(line)) {
         break;
       }
 
@@ -177,7 +179,7 @@
   }
 
   function hasProposedTopicsBlock(input) {
-    return /යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා/.test(input || '');
+    return /(?:යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා|මාතෘකා\s+යෝජනා)/.test(input || '');
   }
 
   // Export for Node tests
