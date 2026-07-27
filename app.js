@@ -133,14 +133,14 @@
       startIndex = selectedTopicIndex + 1;
     } else if (proposalHeaderIndex !== -1) {
       let i = proposalHeaderIndex + 1;
-      while (i < rawLines.length && (rawLines[i] === '' || /^\s*\d+\./.test(rawLines[i]) || /^[-—_]{2,}$/.test(rawLines[i]))) {
+      while (i < rawLines.length && (rawLines[i] === '' || /^\s*(\d+\.|[*\-•])/.test(rawLines[i]) || /^[-—_]{2,}$/.test(rawLines[i]))) {
         i += 1;
       }
       startIndex = i;
     }
 
     const normalizeLine = (line) => (line || '')
-      .replace(/^\s*\d+\.\s*/, '')
+      .replace(/^\s*(\d+\.|[*\-•])\s*/, '')
       .replace(/\s*\(තෝරාගත්\s+මාතෘකාව\)\s*/g, '')
       .replace(/\s+/g, ' ')
       .replace(/\s+(["”])(?=\s|$)/g, '$1')
