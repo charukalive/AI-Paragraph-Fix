@@ -236,6 +236,27 @@
     return cleaned.join('\n');
   }
 
+  function detectChatType(text) {
+    if (!text || !String(text).trim()) return 'plain';
+    const sample = String(text).trim();
+    const whatsappLike = /\[\d{1,2}\/\d{1,2},\s*\d{1,2}:\d{2}\s*(?:AM|PM)\]\s*[^:\n]+:\s*/.test(sample);
+    const facebookLike = /(?:යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා|මාතෘකා\s+යෝජනා|තෝරාගත්\s+මාතෘකාව|තත්ත්වය\s*\/\s*විශේෂත්වය)/.test(sample);
+    if (whatsappLike) return 'whatsapp';
+    if (facebookLike) return 'facebook';
+    return 'plain';
+  }
+
+  function cleanDetectedText(text) {
+    if (!text) return '';
+    const type = detectChatType(text);
+    if (type === 'whatsapp') return cleanWhatsAppClipboard(text);
+    if (type === 'facebook') return cleanFacebookPost(text);
+    return String(text)
+      .replace(/\r\n/g, '\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
   // Smart emoji formatting (simple heuristics)
   function smartEmojiFormat(text) {
     if (!text) return '';
@@ -319,7 +340,7 @@
 
   // Export for Node tests
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { formatText, cleanFacebookPost, hasProposedTopicsBlock, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, cleanWhatsAppClipboard, smartEmojiFormat, ocrRepair, generateHashtags };
+    module.exports = { formatText, cleanFacebookPost, hasProposedTopicsBlock, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, cleanWhatsAppClipboard, detectChatType, cleanDetectedText, smartEmojiFormat, ocrRepair, generateHashtags };
   }
 
   // If running in a browser, attach UI bindings
@@ -332,23 +353,43 @@
     const clearBtn = document.getElementById('clearBtn');
     const messageBox = document.getElementById('messageBox');
     const pastePlainBtn = document.getElementById('pastePlainBtn');
+    const pasteCleanBtn = document.getElementById('pasteCleanBtn');
     const downloadBtn = document.getElementById('downloadBtn');
+    const undoBtn = document.getElementById('undoBtn');
 
+    let lastInputSnapshot = '';
+    let lastOutputSnapshot = '';
     let messageTimer;
     function showMessage(message, color) {
       clearTimeout(messageTimer);
       messageBox.textContent = message;
-      messageBox.style.color = color === 'red' ? '#DC2626' : '#16A34A';
+      messageBox.style.color = color === 'red' ? '#DC2626' : color === 'yellow' ? '#B45309' : '#16A34A';
       messageBox.classList.remove('opacity-0');
       messageTimer = setTimeout(() => {
         messageBox.classList.add('opacity-0');
-      }, 2000);
+      }, 2200);
+    }
+
+    function rememberState() {
+      lastInputSnapshot = inputText.value;
+      lastOutputSnapshot = outputText.value;
+    }
+
+    function undoLastAction() {
+      if (!lastInputSnapshot && !lastOutputSnapshot) {
+        showMessage('Nothing to undo.', 'yellow');
+        return;
+      }
+      inputText.value = lastInputSnapshot;
+      outputText.value = lastOutputSnapshot;
+      showMessage('Last action undone.', 'yellow');
     }
 
     // UI actions
     function doFormat() {
       const text = inputText.value;
       if (!text) { outputText.value = ''; showMessage('Please enter some text to format.', 'red'); return; }
+      rememberState();
       outputText.value = formatText(text);
       showMessage('Formatting complete!', 'green');
     }
@@ -362,6 +403,7 @@
     function doFacebookFormat() {
       const text = inputText.value;
       if (!text) { outputText.value = ''; showMessage('Please enter some text to format.', 'red'); return; }
+      rememberState();
       outputText.value = hasProposedTopicsBlock(text) ? cleanFacebookPost(text) : formatText(text);
       showMessage('Facebook post cleaned.', 'green');
     }
@@ -373,14 +415,14 @@
       if (!outputText.value) { showMessage('Nothing to copy!', 'red'); return; }
       try {
         await navigator.clipboard.writeText(outputText.value);
-        showMessage('Copied to clipboard!', 'green');
+        showMessage('Copied to clipboard successfully.', 'green');
       } catch (err) {
         try {
           outputText.select();
           document.execCommand('copy');
-          showMessage('Copied to clipboard (fallback)!', 'green');
+          showMessage('Copied to clipboard successfully.', 'green');
         } catch (err2) {
-          showMessage('Failed to copy text.', 'red');
+          showMessage('Copy failed. Please select the text manually.', 'red');
         }
       }
       window.getSelection().removeAllRanges();
@@ -438,6 +480,7 @@
 
     // Clear
     clearBtn.addEventListener('click', () => {
+      rememberState();
       inputText.value = '';
       outputText.value = '';
       showMessage('Cleared!', 'green');
@@ -447,14 +490,28 @@
     pastePlainBtn.addEventListener('click', async () => {
       try {
         const text = await navigator.clipboard.readText();
-        // insert as plain text
+        rememberState();
         inputText.value += (inputText.value ? '\n' : '') + text.replace(/[\u00A0\u200B\u200C\u200D\uFEFF]/g, ' ');
         debouncedFormat();
-        showMessage('Pasted plain text', 'green');
+        showMessage('Pasted plain text.', 'green');
       } catch (err) {
-        showMessage('Paste failed (permission)', 'red');
+        showMessage('Paste failed. Please allow clipboard access.', 'red');
       }
     });
+
+    pasteCleanBtn.addEventListener('click', async () => {
+      try {
+        const text = await navigator.clipboard.readText();
+        rememberState();
+        inputText.value = text;
+        outputText.value = cleanDetectedText(text);
+        showMessage('Pasted and cleaned automatically.', 'green');
+      } catch (err) {
+        showMessage('Paste failed. Please allow clipboard access.', 'red');
+      }
+    });
+
+    undoBtn.addEventListener('click', undoLastAction);
 
     // New UI buttons: sentence case, whatsapp clean, smart emoji
     const sentenceBtn = document.getElementById('sentenceBtn');
@@ -469,6 +526,7 @@
     sentenceBtn.addEventListener('click', () => {
       const text = inputText.value;
       if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      rememberState();
       outputText.value = sentenceCaseEnglish(text);
       showMessage('Sentence capitalization applied.', 'green');
     });
@@ -476,20 +534,23 @@
     whatsappBtn.addEventListener('click', () => {
       const text = inputText.value;
       if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      rememberState();
       outputText.value = cleanWhatsAppClipboard(text);
-      showMessage('WhatsApp clipboard cleaned!', 'green');
+      showMessage('WhatsApp chat cleaned successfully.', 'green');
     });
 
     emojiBtn.addEventListener('click', () => {
       const text = inputText.value;
       if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      rememberState();
       outputText.value = smartEmojiFormat(text);
-      showMessage('Smart emoji formatting done.', 'green');
+      showMessage('Smart emoji formatting complete.', 'green');
     });
 
     hashtagBtn.addEventListener('click', () => {
       const text = inputText.value;
       if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      rememberState();
       outputText.value = generateHashtags(text);
       showMessage('Hashtags generated.', 'green');
     });
@@ -497,8 +558,23 @@
     ocrBtn.addEventListener('click', () => {
       const text = inputText.value;
       if (!text) { showMessage('Please enter text first.', 'red'); return; }
+      rememberState();
       outputText.value = ocrRepair(text);
       showMessage('OCR repair applied.', 'green');
+    });
+
+    document.querySelectorAll('.sample-btn').forEach((button) => {
+      button.addEventListener('click', () => {
+        const sample = button.dataset.sample;
+        const samples = {
+          whatsapp: '[8/10, 3:36 PM] +94 77 493 2955: Hello there!\n[8/10, 3:38 PM] Sameera Pet Services: Can you send the price?',
+          facebook: 'යෝජිත මාතෘකා\n1. Product Launch\n2. Brand Story\n\nතෝරාගත් මාතෘකාව\nThe future of digital growth is here',
+          plain: 'This is a sample paragraph. It needs better spacing. Keep the message clear and readable.'
+        };
+        inputText.value = samples[sample] || '';
+        outputText.value = '';
+        showMessage('Sample loaded. Click a cleaning action to apply it.', 'yellow');
+      });
     });
 
     // Image OCR handling using Tesseract.js (browser-only)

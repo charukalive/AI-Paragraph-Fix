@@ -1,4 +1,4 @@
-const { cleanWhatsAppClipboard } = require('../app.js');
+const { cleanWhatsAppClipboard, detectChatType, cleanDetectedText } = require('../app.js');
 
 describe('WhatsApp Clipboard Cleaner', () => {
   it('should remove timestamp and phone number sender', () => {
@@ -61,5 +61,17 @@ describe('WhatsApp Clipboard Cleaner', () => {
     const input = '[8/10, 3:36 PM] User: Message\n\n[8/10, 3:38 PM] User: Another message';
     const expected = 'Message\nAnother message';
     expect(cleanWhatsAppClipboard(input)).toBe(expected);
+  });
+
+  it('should detect WhatsApp content and auto clean it', () => {
+    const input = '[8/10, 3:36 PM] +94 77 493 2955: First message\n[8/10, 3:38 PM] User: Second message';
+    expect(detectChatType(input)).toBe('whatsapp');
+    expect(cleanDetectedText(input)).toBe('First message\nSecond message');
+  });
+
+  it('should return plain text for non-WhatsApp input', () => {
+    const input = 'This is just regular text.\nAnother sentence.';
+    expect(detectChatType(input)).toBe('plain');
+    expect(cleanDetectedText(input)).toBe('This is just regular text.\nAnother sentence.');
   });
 });

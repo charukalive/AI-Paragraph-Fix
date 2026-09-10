@@ -54,38 +54,59 @@
             </div>
 
             <!-- Action Buttons -->
-            <div class="mt-6 flex flex-wrap items-center justify-center gap-4">
-                    <button type="button" id="copyBtn" class="touch-friendly w-full sm:w-auto md:w-44 lg:w-44 bg-gray-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-600 transition-transform transform hover:scale-105" aria-label="Copy formatted text">
-                    📋 Copy to Clipboard
-                </button>
-                    <button type="button" id="facebookBtn" class="touch-friendly w-full sm:w-auto md:w-52 lg:w-52 bg-emerald-600 text-white font-semibold py-3 px-6 rounded-lg shadow-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-transform transform hover:scale-105" aria-label="Format final Facebook post">
-                    📣 Facebook Post
-                </button>
-                    <button type="button" id="whatsappBtn" class="touch-friendly w-full sm:w-auto md:w-44 bg-teal-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-teal-700 focus:outline-none" aria-label="Clean WhatsApp clipboard">💬 WhatsApp Clean</button>
-                    <button type="button" id="formatBtn" class="touch-friendly w-full sm:w-auto md:w-44 lg:w-44 bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-transform transform hover:scale-105" aria-label="Format Text">
-                    ✨ Format Text
-                </button>
-                 <button type="button" id="clearBtn" class="w-full sm:w-auto md:w-32 bg-red-500 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-400 transition-transform transform hover:scale-105" aria-label="Clear text">
-                    Clear
-                </button>
-                    <button type="button" id="pastePlainBtn" class="touch-friendly w-full sm:w-auto md:w-36 bg-yellow-500 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-yellow-600 focus:outline-none" aria-label="Paste as plain text">📥 Paste (plain)</button>
-                    <button type="button" id="downloadBtn" class="touch-friendly w-full sm:w-auto md:w-36 bg-green-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-green-700 focus:outline-none" aria-label="Download formatted text">⬇️ Download</button>
-                    <button type="button" id="sentenceBtn" class="touch-friendly w-full sm:w-auto md:w-44 bg-indigo-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none" aria-label="Sentence case English">🔤 Sentence Case (EN)</button>
-                    <button type="button" id="emojiBtn" class="touch-friendly w-full sm:w-auto md:w-44 bg-pink-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-pink-700 focus:outline-none" aria-label="Smart Emoji Format">😊 Smart Emoji</button>
-                    <button type="button" id="hashtagBtn" class="touch-friendly w-full sm:w-auto md:w-36 bg-violet-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-violet-700 focus:outline-none" aria-label="Generate Hashtags"># Hashtags</button>
-                    <button type="button" id="ocrBtn" class="touch-friendly w-full sm:w-auto md:w-36 bg-orange-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-orange-700 focus:outline-none" aria-label="OCR Repair">🖼️ OCR Repair</button>
-                    <div class="w-full sm:w-auto md:w-auto flex items-center gap-2">
-                        <select id="ocrLang" class="rounded-lg p-2 bg-white border border-gray-200">
-                            <option value="eng">English</option>
-                            <option value="sin">Sinhala</option>
-                            <option value="fra">French</option>
-                            <option value="ita">Italian</option>
-                            <option value="spa">Spanish</option>
-                        </select>
-                        <button id="imageOcrBtn" class="touch-friendly bg-indigo-500 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-indigo-600">🖼️ Image OCR</button>
-                        <button id="addImageBtn" class="touch-friendly bg-gray-100 text-gray-800 font-semibold py-3 px-4 rounded-lg border border-gray-200 hover:bg-gray-200">➕ Add Image</button>
-                        <input id="imageInput" type="file" accept="image/*" style="display:none" />
-                    </div>
+            <div class="mt-6 space-y-4">
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" id="copyBtn" class="touch-friendly w-full sm:w-auto min-w-[180px] bg-gray-700 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-600 transition-transform transform hover:scale-[1.02]" aria-label="Copy formatted text">
+                        📋 Copy to Clipboard
+                    </button>
+                    <button type="button" id="facebookBtn" class="touch-friendly w-full sm:w-auto min-w-[180px] bg-emerald-600 text-white font-semibold py-3 px-5 rounded-lg shadow-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-transform transform hover:scale-[1.02]" aria-label="Clean Facebook post">
+                        📣 Clean Facebook Post
+                    </button>
+                    <button type="button" id="whatsappBtn" class="touch-friendly w-full sm:w-auto min-w-[190px] bg-teal-600 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-teal-500 transition-transform transform hover:scale-[1.02]" aria-label="Clean WhatsApp chat">
+                        💬 Clean WhatsApp Chat
+                    </button>
+                    <button type="button" id="formatBtn" class="touch-friendly w-full sm:w-auto min-w-[160px] bg-blue-600 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-transform transform hover:scale-[1.02]" aria-label="Format text">
+                        ✨ Format Text
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" id="undoBtn" class="touch-friendly w-full sm:w-auto min-w-[120px] bg-slate-200 text-slate-800 font-semibold py-3 px-5 rounded-lg shadow-sm hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400" aria-label="Undo last action">
+                        ↩️ Undo
+                    </button>
+                    <button type="button" id="clearBtn" class="w-full sm:w-auto min-w-[120px] bg-red-500 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-400 transition-transform transform hover:scale-[1.02]" aria-label="Clear text">
+                        Clear
+                    </button>
+                    <button type="button" id="pastePlainBtn" class="touch-friendly w-full sm:w-auto min-w-[170px] bg-yellow-500 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-400" aria-label="Paste plain text">📥 Paste Plain Text</button>
+                    <button type="button" id="pasteCleanBtn" class="touch-friendly w-full sm:w-auto min-w-[170px] bg-amber-500 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-400" aria-label="Paste and clean text">🧹 Paste & Clean</button>
+                    <button type="button" id="downloadBtn" class="touch-friendly w-full sm:w-auto min-w-[150px] bg-green-600 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500" aria-label="Download formatted text">⬇️ Download</button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button type="button" id="sentenceBtn" class="touch-friendly w-full sm:w-auto min-w-[170px] bg-indigo-600 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" aria-label="Sentence case English">🔤 Sentence Case</button>
+                    <button type="button" id="emojiBtn" class="touch-friendly w-full sm:w-auto min-w-[170px] bg-pink-600 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500" aria-label="Smart emoji format">😊 Smart Emoji</button>
+                    <button type="button" id="hashtagBtn" class="touch-friendly w-full sm:w-auto min-w-[150px] bg-violet-600 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-violet-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-violet-500" aria-label="Generate hashtags"># Hashtags</button>
+                    <button type="button" id="ocrBtn" class="touch-friendly w-full sm:w-auto min-w-[150px] bg-orange-600 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-orange-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-orange-500" aria-label="OCR repair">🖼️ OCR Repair</button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <button type="button" class="sample-btn touch-friendly w-full sm:w-auto min-w-[160px] bg-slate-100 text-slate-800 font-semibold py-2.5 px-4 rounded-lg border border-slate-200 hover:bg-slate-200 focus:outline-none" data-sample="whatsapp">📲 WhatsApp Sample</button>
+                    <button type="button" class="sample-btn touch-friendly w-full sm:w-auto min-w-[160px] bg-slate-100 text-slate-800 font-semibold py-2.5 px-4 rounded-lg border border-slate-200 hover:bg-slate-200 focus:outline-none" data-sample="facebook">📣 Facebook Sample</button>
+                    <button type="button" class="sample-btn touch-friendly w-full sm:w-auto min-w-[160px] bg-slate-100 text-slate-800 font-semibold py-2.5 px-4 rounded-lg border border-slate-200 hover:bg-slate-200 focus:outline-none" data-sample="plain">📝 Plain Text Sample</button>
+                </div>
+
+                <div class="w-full sm:w-auto md:w-auto flex items-center justify-center gap-2 flex-wrap">
+                    <select id="ocrLang" class="rounded-lg p-2 bg-white border border-gray-200">
+                        <option value="eng">English</option>
+                        <option value="sin">Sinhala</option>
+                        <option value="fra">French</option>
+                        <option value="ita">Italian</option>
+                        <option value="spa">Spanish</option>
+                    </select>
+                    <button id="imageOcrBtn" class="touch-friendly bg-indigo-500 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-indigo-600">🖼️ Image OCR</button>
+                    <button id="addImageBtn" class="touch-friendly bg-gray-100 text-gray-800 font-semibold py-3 px-4 rounded-lg border border-gray-200 hover:bg-gray-200">➕ Add Image</button>
+                    <input id="imageInput" type="file" accept="image/*" style="display:none" />
+                </div>
             </div>
             
             <!-- A small message box for notifications -->
