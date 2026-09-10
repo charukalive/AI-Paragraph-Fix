@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <meta name="theme-color" content="#ffffff">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="mobile-web-app-capable" content="yes">
+    <title>Intelligent Paragrapher</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='50' font-size='48'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://cdn.tailwindcss.com; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.tailwindcss.com; connect-src 'self' https://unpkg.com https://tessdata.projectnaptha.com https://cdn.jsdelivr.net https://raw.githubusercontent.com; img-src 'self' data: blob: https:; worker-src 'self' blob:; child-src 'self' blob:">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/tesseract.js@2.1.5/dist/tesseract.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+            /* Mobile / touch improvements */
+            .touch-friendly { -webkit-tap-highlight-color: rgba(0,0,0,0.08); touch-action: manipulation; }
+            .mobile-textarea { font-size: 1rem; }
+        /* Ensure strong focus outlines for accessibility */
+        :focus {
+            outline: 3px solid rgba(59,130,246,0.6);
+            outline-offset: 2px;
+        }
+        .textarea-glow {
+            transition: box-shadow 0.3s ease-in-out;
+        }
+        .textarea-glow:focus {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 flex items-center justify-center min-h-screen">
+    <div class="w-full max-w-3xl mx-auto p-4 md:p-8">
+        <div class="bg-white rounded-2xl shadow-lg p-6 md:p-10 border border-gray-100">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl md:text-4xl font-bold text-gray-800">Intelligent Paragrapher</h1>
+                <p class="text-gray-500 mt-2">Paste your text to add proper spacing and paragraph breaks between sentences.</p>
+            </div>
+
+            <!-- Input and Output Textareas -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label for="inputText" class="block text-sm font-medium text-gray-700 mb-2">Your Text</label>
+                    <textarea id="inputText" rows="12" aria-label="Input text to format" aria-describedby="messageBox" inputmode="text" enterkeyhint="done" autocapitalize="off" autocorrect="off" spellcheck="false" class="w-full p-4 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition duration-150 ease-in-out textarea-glow mobile-textarea" placeholder="Paste your text here... for example: Hello world.This is a test!Isn't it cool?"></textarea>
+                </div>
+                <div>
+                    <label for="outputText" class="block text-sm font-medium text-gray-700 mb-2">Formatted Text</label>
+                    <textarea id="outputText" rows="12" readonly aria-label="Formatted text output" class="w-full p-4 border border-gray-300 rounded-lg bg-gray-50 shadow-sm transition duration-150 ease-in-out textarea-glow mobile-textarea" placeholder="Your formatted text will appear here..."></textarea>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="mt-6 flex flex-wrap items-center justify-center gap-4">
+                    <button type="button" id="copyBtn" class="touch-friendly w-full sm:w-auto md:w-44 lg:w-44 bg-gray-700 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-600 transition-transform transform hover:scale-105" aria-label="Copy formatted text">
+                    📋 Copy to Clipboard
+                </button>
+                    <button type="button" id="facebookBtn" class="touch-friendly w-full sm:w-auto md:w-52 lg:w-52 bg-emerald-600 text-white font-semibold py-3 px-6 rounded-lg shadow-lg hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-emerald-500 transition-transform transform hover:scale-105" aria-label="Format final Facebook post">
+                    📣 Facebook Post
+                </button>
+                    <button type="button" id="formatBtn" class="touch-friendly w-full sm:w-auto md:w-44 lg:w-44 bg-blue-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-transform transform hover:scale-105" aria-label="Format Text">
+                    ✨ Format Text
+                </button>
+                 <button type="button" id="clearBtn" class="w-full sm:w-auto md:w-32 bg-red-500 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-400 transition-transform transform hover:scale-105" aria-label="Clear text">
+                    Clear
+                </button>
+                    <button type="button" id="pastePlainBtn" class="touch-friendly w-full sm:w-auto md:w-36 bg-yellow-500 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-yellow-600 focus:outline-none" aria-label="Paste as plain text">📥 Paste (plain)</button>
+                    <button type="button" id="downloadBtn" class="touch-friendly w-full sm:w-auto md:w-36 bg-green-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-green-700 focus:outline-none" aria-label="Download formatted text">⬇️ Download</button>
+                    <button type="button" id="sentenceBtn" class="touch-friendly w-full sm:w-auto md:w-44 bg-indigo-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-indigo-700 focus:outline-none" aria-label="Sentence case English">🔤 Sentence Case (EN)</button>
+                    <button type="button" id="whatsappBtn" class="touch-friendly w-full sm:w-auto md:w-44 bg-teal-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-teal-700 focus:outline-none" aria-label="Clean WhatsApp clipboard">💬 WhatsApp Clean</button>
+                    <button type="button" id="emojiBtn" class="touch-friendly w-full sm:w-auto md:w-44 bg-pink-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-pink-700 focus:outline-none" aria-label="Smart Emoji Format">😊 Smart Emoji</button>
+                    <button type="button" id="hashtagBtn" class="touch-friendly w-full sm:w-auto md:w-36 bg-violet-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-violet-700 focus:outline-none" aria-label="Generate Hashtags"># Hashtags</button>
+                    <button type="button" id="ocrBtn" class="touch-friendly w-full sm:w-auto md:w-36 bg-orange-600 text-white font-semibold py-3 px-6 rounded-lg shadow-md hover:bg-orange-700 focus:outline-none" aria-label="OCR Repair">🖼️ OCR Repair</button>
+                    <div class="w-full sm:w-auto md:w-auto flex items-center gap-2">
+                        <select id="ocrLang" class="rounded-lg p-2 bg-white border border-gray-200">
+                            <option value="eng">English</option>
+                            <option value="sin">Sinhala</option>
+                            <option value="fra">French</option>
+                            <option value="ita">Italian</option>
+                            <option value="spa">Spanish</option>
+                        </select>
+                        <button id="imageOcrBtn" class="touch-friendly bg-indigo-500 text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:bg-indigo-600">🖼️ Image OCR</button>
+                        <button id="addImageBtn" class="touch-friendly bg-gray-100 text-gray-800 font-semibold py-3 px-4 rounded-lg border border-gray-200 hover:bg-gray-200">➕ Add Image</button>
+                        <input id="imageInput" type="file" accept="image/*" style="display:none" />
+                    </div>
+            </div>
+            
+            <!-- A small message box for notifications -->
+            <div id="messageBox" aria-live="polite" role="status" class="mt-4 text-center text-green-600 font-medium opacity-0 transition-opacity duration-300 h-5"></div>
+
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
