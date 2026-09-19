@@ -222,6 +222,17 @@
     return t.trim();
   }
 
+  function cleanGeminiNotebook(text) {
+    if (!text) return '';
+    return String(text)
+      .replace(/\r\n/g, '\n')
+      .split('\n')
+      .map(line => line.replace(/^\s*#{1,6}\s*/, '').replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '$1').trim())
+      .join('\n')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+  }
+
   // Clean WhatsApp clipboard: remove timestamp and sender info
   function cleanWhatsAppClipboard(text) {
     if (!text) return '';
@@ -340,7 +351,7 @@
 
   // Export for Node tests
   if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { formatText, cleanFacebookPost, hasProposedTopicsBlock, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, cleanWhatsAppClipboard, detectChatType, cleanDetectedText, smartEmojiFormat, ocrRepair, generateHashtags };
+    module.exports = { formatText, cleanFacebookPost, hasProposedTopicsBlock, protectPlaceholders, restorePlaceholders, sentenceCaseEnglish, cleanForWhatsApp, cleanGeminiNotebook, cleanWhatsAppClipboard, detectChatType, cleanDetectedText, smartEmojiFormat, ocrRepair, generateHashtags };
   }
 
   // If running in a browser, attach UI bindings
@@ -516,6 +527,7 @@
     // New UI buttons: sentence case, whatsapp clean, smart emoji
     const sentenceBtn = document.getElementById('sentenceBtn');
     const whatsappBtn = document.getElementById('whatsappBtn');
+    const geminiNotebookBtn = document.getElementById('geminiNotebookBtn');
     const emojiBtn = document.getElementById('emojiBtn');
     const hashtagBtn = document.getElementById('hashtagBtn');
     const ocrBtn = document.getElementById('ocrBtn');
@@ -537,6 +549,14 @@
       rememberState();
       outputText.value = cleanWhatsAppClipboard(text);
       showMessage('WhatsApp chat cleaned successfully.', 'green');
+    });
+
+    geminiNotebookBtn.addEventListener('click', () => {
+      const text = inputText.value;
+      if (!text) { showMessage('Please enter Gemini Notebook text first.', 'red'); return; }
+      rememberState();
+      outputText.value = cleanGeminiNotebook(text);
+      showMessage('Gemini Notebook formatting cleaned.', 'green');
     });
 
     emojiBtn.addEventListener('click', () => {
@@ -568,6 +588,7 @@
         const sample = button.dataset.sample;
         const samples = {
           whatsapp: '[8/10, 3:36 PM] +94 77 493 2955: Hello there!\n[8/10, 3:38 PM] Sameera Pet Services: Can you send the price?',
+          gemini: '### **ජලභීතිකා රෝගය තුරන් කිරීම**\n\n- **බලපත්‍ර ගාස්තුව**: අදාළ පළාත් පාලන ආයතනය වෙත ගෙවිය යුතුය.\n\n🐕 වැඩි විස්තර දැනගැනීමට කැමතිද?',
           facebook: 'යෝජිත මාතෘකා\n1. Product Launch\n2. Brand Story\n\nතෝරාගත් මාතෘකාව\nThe future of digital growth is here',
           plain: 'This is a sample paragraph. It needs better spacing. Keep the message clear and readable.'
         };

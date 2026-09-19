@@ -1,4 +1,4 @@
-const { cleanWhatsAppClipboard, detectChatType, cleanDetectedText } = require('../app.js');
+const { cleanWhatsAppClipboard, cleanGeminiNotebook, detectChatType, cleanDetectedText } = require('../app.js');
 
 describe('WhatsApp Clipboard Cleaner', () => {
   it('should remove timestamp and phone number sender', () => {
@@ -73,5 +73,11 @@ describe('WhatsApp Clipboard Cleaner', () => {
     const input = 'This is just regular text.\nAnother sentence.';
     expect(detectChatType(input)).toBe('plain');
     expect(cleanDetectedText(input)).toBe('This is just regular text.\nAnother sentence.');
+  });
+
+  it('should remove Gemini Notebook markdown markers while preserving content', () => {
+    const input = '### **ජලභීතිකා රෝගය තුරන් කිරීම**\n\n- **බලපත්‍ර ගාස්තුව**: අදාළ පළාත් පාලන ආයතනය වෙත ගෙවිය යුතුය.\n\n🐕 වැඩි විස්තර දැනගැනීමට කැමතිද?';
+    const expected = 'ජලභීතිකා රෝගය තුරන් කිරීම\n\n- බලපත්‍ර ගාස්තුව: අදාළ පළාත් පාලන ආයතනය වෙත ගෙවිය යුතුය.\n\n🐕 වැඩි විස්තර දැනගැනීමට කැමතිද?';
+    expect(cleanGeminiNotebook(input)).toBe(expected);
   });
 });
