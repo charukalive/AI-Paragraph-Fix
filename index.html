@@ -41,6 +41,12 @@
                 <p class="text-gray-500 mt-2">Paste your text to add proper spacing and paragraph breaks between sentences.</p>
             </div>
 
+            <div class="flex justify-end mb-4">
+                <button type="button" id="clearBtn" class="w-full sm:w-auto md:w-32 bg-red-500 text-white font-semibold py-2.5 px-5 rounded-lg shadow-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-400 transition-transform transform hover:scale-105" aria-label="Clear text">
+                    Clear
+                </button>
+            </div>
+
             <!-- Input and Output Textareas -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
@@ -76,9 +82,6 @@
                 <div class="flex flex-wrap items-center justify-center gap-3">
                     <button type="button" id="undoBtn" class="touch-friendly w-full sm:w-auto min-w-[120px] bg-slate-200 text-slate-800 font-semibold py-3 px-5 rounded-lg shadow-sm hover:bg-slate-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-slate-400" aria-label="Undo last action">
                         ↩️ Undo
-                    </button>
-                    <button type="button" id="clearBtn" class="w-full sm:w-auto min-w-[120px] bg-red-500 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-red-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-400 transition-transform transform hover:scale-[1.02]" aria-label="Clear text">
-                        Clear
                     </button>
                     <button type="button" id="pastePlainBtn" class="touch-friendly w-full sm:w-auto min-w-[170px] bg-yellow-500 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-yellow-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-yellow-400" aria-label="Paste plain text">📥 Paste Plain Text</button>
                     <button type="button" id="pasteCleanBtn" class="touch-friendly w-full sm:w-auto min-w-[170px] bg-amber-500 text-white font-semibold py-3 px-5 rounded-lg shadow-md hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-400" aria-label="Paste and clean text">🧹 Paste & Clean</button>
