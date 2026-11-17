@@ -115,12 +115,12 @@
 
   // Detect an explicitly delimited final Facebook post after AI commentary.
   function hasExplicitFacebookPostBlock(input) {
-    return /but\\s+it\\s+should\\s+actually\\s+come\\s+as\\s+follows/i.test(String(input || ''));
+    return /but\s+it\s+should\s+actually\s+come\s+as\s+follows/i.test(String(input || ''));
   }
 
   function extractExplicitFacebookPost(input) {
-    const lines = String(input || '').replace(/\\r\\n?/g, '\\n').replace(/\\u00A0/g, ' ').split('\\n');
-    const markerIndex = lines.findIndex(line => /but\\s+it\\s+should\\s+actually\\s+come\\s+as\\s+follows/i.test(line));
+    const lines = String(input || '').replace(/\r\n?/g, '\n').replace(/\u00A0/g, ' ').split('\n');
+    const markerIndex = lines.findIndex(line => /but\s+it\s+should\s+actually\s+come\s+as\s+follows/i.test(line));
     if (markerIndex === -1) return '';
 
     const isOuterDivider = line => /^[-—_]{5,}$/.test((line || '').trim());
@@ -130,12 +130,12 @@
 
     // The received-message footer marks the end of the actual post; ignore any
     // commentary that may follow it in the pasted text.
-    const footerIndex = lines.findIndex((line, index) => index >= start && /^---\\s*ලැබුණු\\s+පණිවිඩයකි\\s*---$/u.test(line.trim()));
+    const footerIndex = lines.findIndex((line, index) => index >= start && /^---\s*ලැබුණු\s+පණිවිඩයකි\s*---$/u.test(line.trim()));
     const end = footerIndex === -1 ? lines.length : footerIndex + 1;
     const postLines = lines.slice(start, end).map(line => line.trim());
     while (postLines.length && isOuterDivider(postLines[postLines.length - 1])) postLines.pop();
 
-    return postLines.join('\\n').replace(/\\n{3,}/g, '\\n\\n').trim();
+    return postLines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
   function cleanFacebookPost(input) {
@@ -211,7 +211,7 @@
   }
 
   function hasProposedTopicsBlock(input) {
-    return /(?:යෝජිත\\s+(?:සංවේදී\\s+)?මාතෘකා|මාතෘකා\\s+යෝජනා)/.test(input || '') || hasExplicitFacebookPostBlock(input);
+    return /(?:යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා|මාතෘකා\s+යෝජනා)/.test(input || '') || hasExplicitFacebookPostBlock(input);
   }
 
   // Sentence capitalization for English
@@ -278,7 +278,7 @@
     if (!text || !String(text).trim()) return 'plain';
     const sample = String(text).trim();
     const whatsappLike = /\[\d{1,2}\/\d{1,2},\s*\d{1,2}:\d{2}\s*(?:AM|PM)\]\s*[^:\n]+:\s*/.test(sample);
-    const facebookLike = hasProposedTopicsBlock(sample) || /(?:තෝරාගත්\\s+මාතෘකාව|තත්ත්වය\\s*\\/\\s*විශේෂත්වය)/.test(sample);
+    const facebookLike = hasProposedTopicsBlock(sample) || /(?:තෝරාගත්\s+මාතෘකාව|තත්ත්වය\s*\/\s*විශේෂත්වය)/.test(sample);
     if (whatsappLike) return 'whatsapp';
     if (facebookLike) return 'facebook';
     return 'plain';
