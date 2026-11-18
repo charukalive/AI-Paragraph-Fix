@@ -143,21 +143,46 @@
     const explicitPost = extractExplicitFacebookPost(input);
     if (explicitPost) return explicitPost;
 
-    const isProposedTopicsHeader = (line) => /(?:යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා|මාතෘකා\s+යෝජනා)/.test(line || '');
+    const isProposedTopicsHeader = (line) => {
+      const trimmed = (line || '').trim();
+      if (/[a-zA-Z]{3,}/.test(trimmed)) return false;
+      return /(?:යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා|මාතෘකා\s+යෝජනා)/.test(trimmed);
+    };
     const isStatusLabel = (line) => /තත්ත්වය\s*\/\s*විශේෂත්වය/.test(line || '');
 
     let text = input
       .replace(/\r\n/g, '\n')
       .replace(/\u00A0/g, ' ')
       .replace(/[\u2013\u2014]/g, ', ')
+      .replace(/([^\n])((?:යෝජිත\s+(?:සංවේදී\s+)?මාතෘකා|මාතෘකා\s+යෝජනා))/g, '$1\n$2')
       .trim();
 
     const rawLines = text.split('\n').map(line => line.trim());
-    const proposalHeaderIndex = rawLines.findIndex(isProposedTopicsHeader);
+
+    // Check if a line is followed by bullet items (at least 2)
+    const hasBulletsFollow = (lines, idx) => {
+      let count = 0;
+      for (let j = idx + 1; j < Math.min(idx + 8, lines.length); j += 1) {
+        if (/^\s*(\d+\.|[*\-•]\s)/.test(lines[j])) count += 1;
+      }
+      return count >= 2;
+    };
+
+    let proposalHeaderIndex = -1;
+    for (let i = 0; i < rawLines.length; i += 1) {
+      if (isProposedTopicsHeader(rawLines[i]) && hasBulletsFollow(rawLines, i)) {
+        proposalHeaderIndex = i;
+        break;
+      }
+    }
+    if (proposalHeaderIndex === -1) {
+      proposalHeaderIndex = rawLines.findIndex(isProposedTopicsHeader);
+    }
+
     const selectedTopicIndex = rawLines.findIndex(line => /තෝරාගත්\s+මාතෘකාව/.test(line));
 
     let startIndex = 0;
-    if (selectedTopicIndex !== -1) {
+    if (selectedTopicIndex !== -1 && (proposalHeaderIndex === -1 || selectedTopicIndex > proposalHeaderIndex)) {
       startIndex = selectedTopicIndex + 1;
     } else if (proposalHeaderIndex !== -1) {
       let i = proposalHeaderIndex + 1;
@@ -166,6 +191,9 @@
       }
       startIndex = i;
     }
+
+    const footerIndex = rawLines.findIndex((line, index) => index >= startIndex && /^---\s*ලැබුණු\s+පණිවිඩයකි\s*---$/u.test(line));
+    const endIndex = footerIndex !== -1 ? footerIndex + 1 : rawLines.length;
 
     const normalizeLine = (line) => (line || '')
       .replace(/^\s*(\d+\.|[*\-•]\s)\s*/, '')
@@ -178,8 +206,12 @@
     let titleLine = '';
     let bodyLines = [];
 
-    for (let i = startIndex; i < rawLines.length; i += 1) {
+    for (let i = startIndex; i < endIndex; i += 1) {
       const line = rawLines[i];
+      if (line === '') {
+        bodyLines.push('');
+        continue;
+      }
       if (isProposedTopicsHeader(line)) {
         break;
       }
@@ -487,7 +519,7 @@
     function generateHashtags(text, max=6) {
       if (!text) return '';
       const stop = new Set(['the','a','an','and','or','to','for','of','in','on','with','is','are','this','that','we','be','it','as','by','from','our','your','you','at','but','not','have','has','will']);
-      const cleaned = text.replace(/[^ -]/g, ' ').replace(/[\p{P}$+<=>^`|~]/gu, ' ');
+      const cleaned = text.replace(/[^\u0000-]/g, ' ').replace(/[\p{P}$+<=>^`|~]/gu, ' ');
       const tokens = cleaned.toLowerCase().split(/\s+/).filter(Boolean).filter(w => !stop.has(w));
       if (tokens.length === 0) return '';
       // frequency map

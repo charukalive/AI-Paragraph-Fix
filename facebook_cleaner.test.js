@@ -46,4 +46,20 @@ describe('Clean Facebook Post — explicit final post block', () => {
     expect(hasProposedTopicsBlock(input)).toBe(true);
     expect(detectChatType(input)).toBe('facebook');
   });
+
+  test('extracts post when AI instructions mention proposed topics and real header is merged at end', () => {
+    const input = [
+      "Now let's carefully analyze every detail:",
+      "* Start the response directly with යෝජිත මාතෘකා: on the very first line!",
+      "* Conversational Spoken Sinhala",
+      "* 3 Title Options (Distinct Frameworks, No Quotes):",
+      "Let's output the response now!යෝජිත මාතෘකා:",
+      " * මාතෘකාව 1",
+      " * මාතෘකාව 2",
+      " * මාතෘකාව 3",
+      finalPost
+    ].join('\n');
+
+    expect(cleanFacebookPost(input)).toBe(finalPost);
+  });
 });
